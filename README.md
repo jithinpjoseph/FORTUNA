@@ -11,7 +11,7 @@ Lucky numbers from numerology and real lottery history. Open `index.html` in any
 5. For a more personal draw, open **⚙️ More options** and add your birth date, full name or an intention (Money, Love, Health, Career, Luck).
 6. To always play certain numbers, type them in **Lock numbers**. To avoid some, type them in **Exclude numbers**.
 7. Tap **⭐ Apply best-value pattern** to switch on the smart options in one tap.
-8. After a draw, open **✅ Check**, enter the winning numbers and tap **Check my sets & save draw** to see how many numbers matched.
+8. After a draw, open **✅ Check** and tap **Fetch latest TOTO & 4D results** to pull the newest Singapore draws and auto-check your sets and 4D numbers, or enter the winning numbers yourself and tap **Check my sets & save draw** to see how many numbers matched. Results come from [4dlivetoday.com](https://4dlivetoday.com) (CC BY 4.0); always verify with Singapore Pools.
 9. Open **📊 Patterns** to see the lottery data behind the numbers. Tap a card title to open it. Tap a TOTO pair or triplet to lock it into your next draw.
 10. **Install it on your phone** (needs the https link from GitHub Pages, not the file opened from your phone's storage):
     - Tap **🤖 Install on Android** or **🍎 Install on iPhone** at the top of the app.

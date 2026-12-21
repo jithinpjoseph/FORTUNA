@@ -161,6 +161,12 @@ details.card>summary::after{content:"＋";float:right;color:var(--mute)}details.
 </section>
 <section data-tab="check" hidden>
 <div class="card">
+<div class="bar"><b>🇸🇬 Latest Singapore results</b></div>
+<p class="p" style="margin-top:0">Fetch the newest TOTO and 4D draws and check your saved sets and 4D numbers against them automatically.</p>
+<button class="go" id="lr">Fetch latest TOTO &amp; 4D results</button>
+<div id="lro" style="margin-top:14px"></div>
+</div>
+<div class="card">
 <div class="bar"><b>✅ Did I win? Add a draw</b></div>
 <div class="grid">
 <label class="full">Winning numbers<input id="wn" type="text" placeholder="e.g. 4, 15, 23, 24, 35, 42"></label>
@@ -298,7 +304,7 @@ $("wl").onclick=e=>{const x=e.target.dataset.x;if(x===undefined)return;draws.spl
 $("wc").onclick=()=>{const win=nums($("wn").value),bn=nums($("wb").value);
 if(win.length<2){$("wr").innerHTML='<p class="p" style="margin-top:0">Enter at least 2 winning numbers.</p>';return}
 const d=$("wd").value||loc,end=new Date(d+"T23:59:59").getTime();
-draws.push({d,g:$("wg").value,n:win,b:bn.join(", ")});S("destiny-draws",draws);
+if(!draws.some(x=>x.d===d&&x.g===$("wg").value&&x.n.join()===win.join())){draws.push({d,g:$("wg").value,n:win,b:bn.join(", ")});S("destiny-draws",draws)}
 const el=sets.filter(x=>!x.t||x.t<=end),skip=sets.length-el.length;
 const res=el.map(x=>({s:x,m:x.n.filter(n=>win.includes(n)),bb:x.n.filter(n=>bn.includes(n)&&!win.includes(n))})).filter(o=>o.m.length).sort((a,b)=>b.m.length-a.m.length||b.bb.length-a.bb.length);
 const best=res.length?res[0].m.length:0;
@@ -306,6 +312,60 @@ let h='<p class="p" style="margin-top:0;color:var(--gold)"><b>'+(best===win.leng
 h+=res.slice(0,6).map(o=>'<div class="lg"><span>'+o.s.n.map(n=>win.includes(n)?'<b style="color:var(--gold)">'+n+'</b>':bn.includes(n)?'<u>'+n+'</u>':n).join(" · ")+'</span><small>'+o.m.length+' match'+(o.m.length>1?"es":"")+(o.bb.length?" + bonus":"")+'</small></div>').join("");
 h+='<p class="p">Checked '+el.length+' of your sets'+(skip?" ("+skip+" made after the draw date were skipped)":"")+'. Matching 2 or 3 numbers is common by chance, see Your real odds.</p>';
 $("wr").innerHTML=h;rd()};
+/* Latest Singapore TOTO & 4D results with auto-check.
+   Source: 4dlivetoday.com free JSON API (CC BY 4.0), compiled from the
+   operator's official site. Always verify against Singapore Pools. */
+let lrBusy=false,lrToto=null,lr4d=null;
+async function lrFetch(url){
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),10000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}
+  finally{clearTimeout(to)}
+}
+const lrDate=s=>{const d=new Date(s+"T12:00:00");return isNaN(d)?s:d.toLocaleDateString("en-SG",{weekday:"short",day:"numeric",month:"short",year:"numeric"})};
+$("lr").onclick=async()=>{
+  if(lrBusy)return;lrBusy=true;
+  const out=$("lro"),btn=$("lr");btn.textContent="Fetching…";
+  out.innerHTML='<p class="p" style="margin-top:0">Fetching the latest draws…</p>';
+  try{
+    const[tj,fj]=await Promise.all([
+      lrFetch("https://4dlivetoday.com/api/v1/games/sg_toto?limit=1"),
+      lrFetch("https://4dlivetoday.com/api/v1/operators/sg?limit=1")
+    ]);
+    lrToto=tj.data.results[0];lr4d=fj.data.results[0];
+    let h="";
+    if(lrToto){
+      const g1=lrToto.jackpots&&lrToto.jackpots["Group 1 prize"];
+      h+='<p class="p" style="margin-top:0"><b>TOTO</b> · '+lrDate(lrToto.date)+' · Draw '+lrToto.draw_no+'</p>'
+        +'<div class="chips">'+lrToto.numbers.map(n=>mini(+n)).join("")+(lrToto.bonus&&lrToto.bonus.length?'<span class="p">+</span>'+lrToto.bonus.map(n=>mini(+n)).join(""):"")+'</div>'
+        +(g1?'<p class="p">Group 1 prize: '+g1+'</p>':"")
+        +'<button class="ghost" id="lrt" style="margin-top:8px">Check my sets against this TOTO draw</button>';
+    }
+    if(lr4d){
+      h+='<p class="p"><b>4D</b> · '+lrDate(lr4d.date)+' · Draw '+lr4d.draw_no+'</p>'
+        +'<div class="chips">'+[lr4d.first,lr4d.second,lr4d.third].map(n=>'<div class="ball t pill">'+n+'</div>').join("")+'</div>'
+        +'<p class="p">1st · 2nd · 3rd above. Special: '+lr4d.special.join(" · ")+'<br>Consolation: '+lr4d.consolation.join(" · ")+'</p>'
+        +'<button class="ghost" id="lrf" style="margin-top:4px">Check my 4D numbers against this draw</button><div id="lrfr"></div>';
+    }
+    h+='<p class="p">Results from <a href="https://4dlivetoday.com" target="_blank" rel="noopener">4dlivetoday.com</a> (CC BY 4.0), compiled from the operator’s official site. Always verify with Singapore Pools before claiming a prize.</p>';
+    out.innerHTML=h||'<p class="p" style="margin-top:0">No results returned. Try again later.</p>';
+    const bt=$("lrt");if(bt)bt.onclick=()=>{
+      $("wn").value=lrToto.numbers.join(", ");
+      $("wb").value=(lrToto.bonus||[]).join(", ");
+      $("wd").value=lrToto.date;$("wg").value="TOTO (Singapore)";
+      $("wc").click();
+      $("wr").scrollIntoView({behavior:"smooth"});
+    };
+    const bf=$("lrf");if(bf)bf.onclick=()=>{
+      const tiers=[["1st prize",[lr4d.first]],["2nd prize",[lr4d.second]],["3rd prize",[lr4d.third]],["Special",lr4d.special],["Consolation",lr4d.consolation]];
+      const hits=[];
+      used4.forEach(n=>{for(const[tier,arr]of tiers)if(arr.includes(n)){hits.push(n+" — "+tier);break}});
+      $("lrfr").innerHTML='<p class="p" style="color:var(--gold)"><b>'+(hits.length?"🎉 "+hits.length+" of your 4D numbers matched: "+hits.join(" · "):"None of your "+used4.length+" saved 4D numbers matched this draw.")+'</b></p>'
+        +(hits.length?'<p class="p">Verify with Singapore Pools before claiming.</p>':"");
+    };
+  }catch(e){
+    out.innerHTML='<p class="p" style="margin-top:0">Couldn’t fetch results — you may be offline, or the results service is down. You can still enter winning numbers manually below.</p>';
+  }finally{lrBusy=false;btn.textContent="Fetch latest TOTO & 4D results"}
+};
 rd();
 const C=(n,k)=>{let x=1;for(let i=1;i<=k;i++)x=x*(n-k+i)/i;return Math.round(x)};
 function ro(){const k=Math.max(1,Math.min(10,+$("count").value||4)),a=+$("min").value||1,b=+$("max").value||99,L1=Math.min(a,b),H=Math.max(a,b),N=H-L1+1;
